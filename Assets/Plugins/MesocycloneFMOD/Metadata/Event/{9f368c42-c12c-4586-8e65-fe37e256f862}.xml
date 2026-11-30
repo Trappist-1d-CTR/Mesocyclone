@@ -76,6 +76,9 @@
 		</relationship>
 	</object>
 	<object class="EventMixerMaster" id="{45cd5711-3b70-4dcc-ae19-db56fb1499c6}">
+		<property name="volume">
+			<value>-1</value>
+		</property>
 		<relationship name="effectChain">
 			<destination>{0963372d-5df9-4c5b-873f-fef9a069f343}</destination>
 		</relationship>
@@ -96,6 +99,12 @@
 		<property name="length">
 			<value>205.92326530612246</value>
 		</property>
+		<relationship name="modulators">
+			<destination>{9b98fc63-2540-40a7-b672-cb16f2940b80}</destination>
+		</relationship>
+		<relationship name="triggerConditions">
+			<destination>{73c6d524-19a8-4965-9efb-3c04b200c6dc}</destination>
+		</relationship>
 		<relationship name="audioFile">
 			<destination>{ee7a2632-0952-4ceb-b6fd-a41d4b0c3528}</destination>
 		</relationship>
@@ -116,17 +125,47 @@
 	</object>
 	<object class="MixerBusEffectChain" id="{0963372d-5df9-4c5b-873f-fef9a069f343}">
 		<relationship name="effects">
+			<destination>{16ddd94e-614a-4e88-8c75-328a66803118}</destination>
 			<destination>{dcbe1acf-d0a3-478d-9487-4ea01d13b098}</destination>
+			<destination>{bd7a40ad-9179-4f1d-9423-b8298f568faf}</destination>
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{8d4fc134-1790-4aba-8f29-13ecdc966856}" />
 	<object class="MixerBusFader" id="{12c07faa-d3e9-46cd-bba5-f3d6e62a0ac7}" />
+	<object class="ADSRModulator" id="{9b98fc63-2540-40a7-b672-cb16f2940b80}">
+		<property name="nameOfPropertyBeingModulated">
+			<value>volume</value>
+		</property>
+		<property name="initialValue">
+			<value>-80</value>
+		</property>
+		<property name="attackTime">
+			<value>2000</value>
+		</property>
+		<property name="releaseTime">
+			<value>2000</value>
+		</property>
+		<property name="finalValue">
+			<value>-80</value>
+		</property>
+	</object>
+	<object class="EventCondition" id="{73c6d524-19a8-4965-9efb-3c04b200c6dc}" />
 	<object class="MixerBusEffectChain" id="{b0e123d2-b1c9-4292-9cd0-5cf9b5f819cc}">
 		<relationship name="effects">
 			<destination>{f7903499-aba9-4852-8df6-69e0c8de3a0c}</destination>
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{c22e0cc4-5871-49c1-a7b4-2cca3b755051}" />
+	<object class="LoudnessMeter" id="{16ddd94e-614a-4e88-8c75-328a66803118}">
+		<property name="loudnessTarget">
+			<value>-16</value>
+		</property>
+	</object>
 	<object class="MixerBusFader" id="{dcbe1acf-d0a3-478d-9487-4ea01d13b098}" />
+	<object class="LoudnessMeter" id="{bd7a40ad-9179-4f1d-9423-b8298f568faf}">
+		<property name="loudnessTarget">
+			<value>-16</value>
+		</property>
+	</object>
 	<object class="MixerBusFader" id="{f7903499-aba9-4852-8df6-69e0c8de3a0c}" />
 </objects>

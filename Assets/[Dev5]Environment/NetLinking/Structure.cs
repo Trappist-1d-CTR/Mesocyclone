@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -75,9 +74,8 @@ namespace Mesocyclone
                 Range = Mathf.Max(1e-3f, Range);
                 Vector3 Antenna = t.position + (t.rotation * AntennaPos);
 
-                RaycastHit hit;
                 Vector3 direction = (Antenna - AttemptPosition).normalized;
-                bool hasLineOfSight = Physics.Raycast(AttemptPosition, direction, out hit, Range);
+                bool hasLineOfSight = Physics.Raycast(AttemptPosition, direction, out RaycastHit hit, Range, LayerMask.GetMask("Default", "Terrain"));
                 bool isPointingDown = DroneT.InverseTransformDirection(direction).y < -0.0f; // only link to structures below??   A: Y E S
                 if (hasLineOfSight && isPointingDown && hit.transform.IsChildOf(t))
                 {

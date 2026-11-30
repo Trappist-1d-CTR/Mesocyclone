@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.ComponentModel;
+using UnityEngine.InputSystem;
 
 namespace Mesocyclone
 {
@@ -17,13 +18,17 @@ namespace Mesocyclone
 
         private void Awake()
         {
-            DontDestroyOnLoad(gameObject);
-        }
-
-        private void Start()
-        {
-            cursorPath = DefaultCursorPath();
-            cursorTexture = Resources.Load<Texture2D>(cursorPath);
+            if (instance == null)
+            {
+                DontDestroyOnLoad(gameObject);
+                instance = this;
+                cursorPath = DefaultCursorPath();
+                cursorTexture = Resources.Load<Texture2D>(cursorPath);
+            }
+            else
+            {
+                Destroy(gameObject);
+            }
         }
 
         private void OnEnable()
@@ -46,14 +51,16 @@ namespace Mesocyclone
 
         private void OnDisable()
         {
-            Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
-
-            instance = null;
+            if (instance == this)
+            {
+                Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
+                instance = null;
+            }
         }
 
         private string DefaultCursorPath()
         {
-            return "Cursor/cursor.png";
+            return "Cursor/cursor";
         }
     }
 }

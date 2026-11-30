@@ -1,9 +1,10 @@
 using FMOD.Studio;
 using FMODUnity;
-using System;
 using System.Collections.Generic;
+using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Splines;
 
 namespace Mesocyclone.MesoMod // yknow; FMOD, MesoFMOD, MesoMod? This isn't the modding API btw, that's BepInEx's job
 {
@@ -74,22 +75,23 @@ namespace Mesocyclone.MesoMod // yknow; FMOD, MesoFMOD, MesoMod? This isn't the 
 
         #endregion
 
-        #region Music Manager
+        #region Game References
 
-        public enum TrackType : byte
-        {
-            Concept,
-            MainMenu,
-            Game,
-            Threat,
-            Special
-        }
+        public static Rigidbody Player;
+        public static Camera PlayerCam;
+        public static Light Glare;
+        public static SplineContainer[] BerylBounds;
+
+        #endregion
+
+        #region Music Manager
 
         public struct MusicTrack
         {
             public int AlbumVolume;
             public int Index;
-            public TrackType Type;
+            public string Context;
+            public string Type;
             public string Name;
             public string Artist;
         }
@@ -110,22 +112,26 @@ namespace Mesocyclone.MesoMod // yknow; FMOD, MesoFMOD, MesoMod? This isn't the 
             public static EventInstance[] OSTEvents;
             public static int PlayingID;
             public static int SelectedID;
-            public static string[] Situation;
             public static float Delay;
+
+            public static string Scene;
+            public static string Biome;
+            public static float ThreatLevel;
+            public static float LookAtGlare;
 
             #region Functions
 
-            public static void Start(float deltaTime = 0)
+            public static void Run(float deltaTime = 0)
             {
                 if (SelectedID != -1 && PlayingID != SelectedID)
                 {
                     if (Delay == 0)
                     {
-                        Stop();
+                        Stop(true);
                         _ = OSTEvents[SelectedID].start();
                         PlayingID = SelectedID;
-                        UnityEngine.Debug.Log(Delay + " ; " + deltaTime);
-                        UnityEngine.Debug.Log(PlayingID);
+                        //Debug.Log(Delay + " ; " + deltaTime);
+                        //Debug.Log(PlayingID);
                     }
                     else
                     {
@@ -134,70 +140,128 @@ namespace Mesocyclone.MesoMod // yknow; FMOD, MesoFMOD, MesoMod? This isn't the 
                 }
             }
 
-            public static void Stop()
+            public static void Stop(bool Fade)
             {
                 if (PlayingID != -1)
                 {
-                    _ = OSTEvents[PlayingID].stop(FMOD.Studio.STOP_MODE.ALLOWFADEOUT);
+                    _ = OSTEvents[PlayingID].stop(Fade ? FMOD.Studio.STOP_MODE.ALLOWFADEOUT : FMOD.Studio.STOP_MODE.IMMEDIATE);
                     PlayingID = -1;
                 }
             }
 
             public static void Assessment()
             {
-                if (Situation[0] != SceneManager.GetActiveScene().name)
+                bool SceneHasChanged;
+                if (SceneHasChanged = Scene != (SceneManager.GetActiveScene().name == "MainMenu" ? "Main Menu" : "Game"))
                 {
-                    Situation[0] = SceneManager.GetActiveScene().name;
+                    Scene = SceneManager.GetActiveScene().name == "MainMenu" ? "Main Menu" : "Game";
+                }
 
-                    PickTrack(true);
+                if (Scene == "Game" && Player != null)
+                {
+                    string prevBiome = Biome;
+                    Biome = "CSiDunes";
+                    if (BerylBounds.Length >= 1)
+                        foreach (SplineContainer spline in BerylBounds)
+                        {
+                            float3 pointPos = new(Player.position.x - spline.transform.position.x, 0, Player.position.z - spline.transform.position.z);
+                            if (IsInsideSpline(pointPos, spline.Spline))
+                            {
+                                Biome = "BerylPlateau";
+                                break;
+                            }
+                        }
+                    ThreatLevel = Player.linearVelocity.magnitude / 300f;
+                    if (prevBiome != Biome) PickTrack("Scene", "Ambience", 2);
+
+                    bool IsGlareEvent = LookAtGlare >= 1;
+                    if (180f - Quaternion.Angle(Glare.transform.rotation, PlayerCam.transform.rotation) <= 25)
+                    {
+                        if (LookAtGlare != 5) LookAtGlare += Time.deltaTime;
+                        if (LookAtGlare > 5) LookAtGlare = 5;
+                    }
+                    else
+                    {
+                        if (LookAtGlare > 0) LookAtGlare -= LookAtGlare / 4 * Time.deltaTime;
+                    }
+                    if (!IsGlareEvent && LookAtGlare >= 1f)
+                    {
+                        PickTrack("GlareEvent");
+                    }
+                    else if (IsGlareEvent && LookAtGlare <= 1)
+                    {
+                        PickTrack("SceneImmediate");
+                    }
+                }
+
+                if (SceneHasChanged)
+                {
+                    PickTrack("Scene");
                 }
             }
 
-            public static void PickTrack(bool SceneSwitch)
+            public static void PickTrack(string Argument = "")
             {
-                if (SceneSwitch)
+                if (Argument is "Scene" or "SceneImmediate" or "")
                 {
-                    Stop();
+                    Stop(Argument is "SceneImmediate");
+
+                    switch (Scene)
+                    {
+                        case "Main Menu":
+                            PickTrack(context: Scene, delay: UnityEngine.Random.Range(0f, 5f));
+                            break;
+
+                        case "Game":
+                            PickTrack(context: Scene, "Ambience", UnityEngine.Random.Range(5f, 20f));
+                            break;
+
+                        default:
+                            break;
+                    }
                 }
-
-                switch (Situation[0])
+                else if (Argument is "GlareEvent")
                 {
-                    case "MainMenu":
-                        PickTrack(TrackType.MainMenu, UnityEngine.Random.Range(10f, 30f));
-                        break;
-
-                    case "DemoDevelopment":
-                        PickTrack(TrackType.Game, UnityEngine.Random.Range(25f, 100f));
-                        break;
-
-                    default:
-                        PickTrack(TrackType.Concept);
-                        break;
+                    SelectedID = 4; //Bright White Glare
+                    Delay = 0;
+                    Run();
                 }
             }
 
-            public static void PickTrack(TrackType type, float delay = 0)
+            public static void PickTrack(string context, string type = "", float delay = 0)
             {
                 List<MusicTrack> pickList = new();
 
-                foreach (MusicTrack item in OST)
+                if (type == "Ambience")
                 {
-                    if (item.Type == type)
-                        pickList.Add(item);
+                    SelectedID = Biome switch
+                    {
+                        "BerylPlateau" => 2,
+                        "CSiDunes" => 3,
+                        _ => 3,
+                    };
                 }
-                SelectedID = pickList[UnityEngine.Random.Range(0, pickList.Count)].Index;
+                else
+                {
+                    foreach (MusicTrack item in OST)
+                    {
+                        if (item.Context == context && (type == "" || item.Type == type))
+                            pickList.Add(item);
+                    }
+                    Debug.Log(pickList.Count);
+                    SelectedID = pickList[UnityEngine.Random.Range(0, pickList.Count)].Index;
+                }
 
-                UnityEngine.Debug.Log(SelectedID + " ; " + delay);
+                //Debug.Log(SelectedID + " ; " + delay);
 
                 if (delay == 0)
-                    Start();
+                    Run();
                 else
                     Delay = delay;
             }
 
             #endregion
         }
-        private static string MusicDataTxt;
 
         #endregion
 
@@ -248,48 +312,55 @@ namespace Mesocyclone.MesoMod // yknow; FMOD, MesoFMOD, MesoMod? This isn't the 
 
             #region Get Music Tracks
 
-            int DebugStage = 0;
+            Jukebox.PlayingID = -1;
+            Jukebox.SelectedID = -1;
+            Jukebox.OSTLength = 5;
+            Jukebox.OST = new MusicTrack[Jukebox.OSTLength];
+            Jukebox.OSTEvents = new EventInstance[Jukebox.OSTLength];
 
-            try
+            #region Music Tracks
+
+            Jukebox.OST[0] = new()
             {
-                MusicDataTxt = System.IO.File.ReadAllText(Application.streamingAssetsPath + "/DroneData/MusicPlaylist.json");
-
-                string[] data = MusicDataTxt.Split(new string[] { "{", ";", "}" }, StringSplitOptions.RemoveEmptyEntries);
-
-                DebugStage++;
-
-                Jukebox.PlayingID = -1;
-                Jukebox.SelectedID = -1;
-                Jukebox.OSTLength = int.Parse(data[0]);
-                Jukebox.OST = new MusicTrack[Jukebox.OSTLength];
-                Jukebox.OSTEvents = new EventInstance[Jukebox.OSTLength];
-                Jukebox.Situation = new string[1] { "" };
-
-                DebugStage++;
-
-                for (int i = 0; i < Jukebox.OSTLength; i++)
-                {
-                    string[] trackData = data[i + 1].Split(new string[] { "," }, StringSplitOptions.RemoveEmptyEntries);
-                    Jukebox.OST[i] = new()
-                    {
-                        AlbumVolume = int.Parse(trackData[0]),
-                        Index = int.Parse(trackData[1]),
-                        Type = (TrackType)int.Parse(trackData[2]),
-                        Name = trackData[3],
-                        Artist = trackData[4]
-                    };
-                    Jukebox.OSTEvents[i] = RuntimeManager.CreateInstance("event:/Music/" + Jukebox.OST[i].Artist + "/" + Jukebox.OST[i].Name);
-
-                    DebugStage++;
-                }
-            }
-            catch
+                AlbumVolume = 1, Index = 0,
+                Context = "Other", Type = "",
+                Name = "Pulled Out By Stars", Artist = "Cup of Jo"
+            };
+            Jukebox.OST[1] = new()
             {
-                UnityEngine.Debug.LogError("Unable to load music: " + DebugStage);
+                AlbumVolume = 1, Index = 1,
+                Context = "Main Menu", Type = "",
+                Name = "The Pull", Artist = "Cup of Jo"
+            };
+            Jukebox.OST[2] = new()
+            {
+                AlbumVolume = 1, Index = 2,
+                Context = "Game", Type = "Ambience",
+                Name = "Crystalline", Artist = "Cup of Jo"
+            };
+            Jukebox.OST[3] = new()
+            {
+                AlbumVolume = 1, Index = 3,
+                Context = "Game", Type = "Ambience",
+                Name = "Deserted", Artist = "Cup of Jo"
+            };
+            Jukebox.OST[4] = new()
+            {
+                AlbumVolume = 1, Index = 4,
+                Context = "Game", Type = "Event",
+                Name = "Bright White Glare", Artist = "Cup of Jo"
+            };
+
+            #endregion
+
+            for (int i = 0; i < Jukebox.OSTLength; i++)
+            {
+                Jukebox.OSTEvents[i] = RuntimeManager.CreateInstance("event:/Music/" + Jukebox.OST[i].Artist + "/" + Jukebox.OST[i].Name);
             }
 
             #endregion
 
+            Jukebox.Scene = "";
             _ = WorldBus.setPaused(Time.timeScale == 0);
             _ = MusicBus.setPaused(Time.timeScale == 0);
         }
@@ -301,6 +372,26 @@ namespace Mesocyclone.MesoMod // yknow; FMOD, MesoFMOD, MesoMod? This isn't the 
 
         private void Update()
         {
+            #region Get References
+
+            if (Player == null && Jukebox.Scene == "Game")
+            {
+                Player = GameObject.FindGameObjectWithTag("Player").GetComponent<Rigidbody>();
+                PlayerCam = GameObject.FindGameObjectWithTag("MainCamera").GetComponent<Camera>();
+                Glare = GameObject.FindGameObjectWithTag("GlareLight").GetComponent<Light>();
+                GameObject[] boundaries = GameObject.FindGameObjectsWithTag("BerylBoundary");
+                BerylBounds = new SplineContainer[boundaries.Length];
+                for (int i = 0; i < boundaries.Length; i++)
+                {
+                    BerylBounds[i] = boundaries[i].GetComponent<SplineContainer>();
+                }
+            }
+            else if (Player != null) Player = null;
+
+            #endregion
+
+            #region Manage Pausing
+
             _ = WorldBus.getPaused(out bool WorldPaused);
             _ = MusicBus.getPaused(out bool MusicPaused);
             if (Time.timeScale == 0)
@@ -314,6 +405,10 @@ namespace Mesocyclone.MesoMod // yknow; FMOD, MesoFMOD, MesoMod? This isn't the 
                 if (MusicPaused) _ = MusicBus.setPaused(false);
             }
 
+            #endregion
+
+            #region Manage Jukebox
+
             Jukebox.Assessment();
 
             if (Jukebox.PlayingID != -1)
@@ -321,16 +416,15 @@ namespace Mesocyclone.MesoMod // yknow; FMOD, MesoFMOD, MesoMod? This isn't the 
                 _ = Jukebox.OSTEvents[Jukebox.PlayingID].getPlaybackState(out PLAYBACK_STATE state);
                 if (state is PLAYBACK_STATE.STOPPED)
                 {
-                    Jukebox.PickTrack(false);
+                    Jukebox.PickTrack();
                     Jukebox.PlayingID = -1;
                 }
             }
-            else
-            {
-                Jukebox.Start(Time.deltaTime);
-            }
+            Jukebox.Run(Time.deltaTime);
 
             Playing = Jukebox.PlayingID;
+
+            #endregion
         }
 
         public static class UI
@@ -371,6 +465,15 @@ namespace Mesocyclone.MesoMod // yknow; FMOD, MesoFMOD, MesoMod? This isn't the 
                 RuntimeManager.PlayOneShotAttached("event:/Collisions/DroneTerrain", drone);
             }
             #endregion
+        }
+
+        /*Original Code is from Wolfos - https://discussions.unity.com/t/figure-out-whether-a-point-is-inside-a-unity-spline-new-spline-system/931793*/
+        public static bool IsInsideSpline(float3 point, Spline spline)
+        {
+            _ = SplineUtility.GetNearestPoint(spline, point, out float3 splinePoint, out var t);
+            float3 tangent = spline.EvaluateTangent(t);
+            var cross = math.cross(math.up(), math.normalize(tangent));
+            return math.dot(splinePoint - point, cross) < 0;
         }
     }
 }

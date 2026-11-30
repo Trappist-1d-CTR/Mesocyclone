@@ -96,11 +96,20 @@
 		<property name="length">
 			<value>209.44979591836736</value>
 		</property>
+		<relationship name="modulators">
+			<destination>{a3c8aed7-87c0-4d99-b6bf-aa5b0cb91eb5}</destination>
+		</relationship>
+		<relationship name="triggerConditions">
+			<destination>{d6ff21e2-6974-4f65-8c5d-ce825ffa338e}</destination>
+		</relationship>
 		<relationship name="audioFile">
 			<destination>{cd777e4d-194b-4078-8b66-5e35d607ac4c}</destination>
 		</relationship>
 	</object>
 	<object class="EventMixerGroup" id="{0619ff16-e5ee-4b17-a602-a1936562f00e}">
+		<property name="volume">
+			<value>-2</value>
+		</property>
 		<property name="name">
 			<value>MainTrack</value>
 		</property>
@@ -121,12 +130,42 @@
 	</object>
 	<object class="MixerBusPanner" id="{bbb901e2-8d6f-4151-8733-137452e5e603}" />
 	<object class="MixerBusFader" id="{607730b6-52ee-4d51-8dbc-749a8a705529}" />
+	<object class="ADSRModulator" id="{a3c8aed7-87c0-4d99-b6bf-aa5b0cb91eb5}">
+		<property name="nameOfPropertyBeingModulated">
+			<value>volume</value>
+		</property>
+		<property name="initialValue">
+			<value>-80</value>
+		</property>
+		<property name="attackTime">
+			<value>5000</value>
+		</property>
+		<property name="releaseTime">
+			<value>5000</value>
+		</property>
+		<property name="finalValue">
+			<value>-80</value>
+		</property>
+	</object>
+	<object class="EventCondition" id="{d6ff21e2-6974-4f65-8c5d-ce825ffa338e}" />
 	<object class="MixerBusEffectChain" id="{270ee02d-801f-4522-979b-2a0cd3d9cb36}">
 		<relationship name="effects">
+			<destination>{40ad9059-fd35-453a-aad5-6eafd09a30da}</destination>
 			<destination>{0b0b495e-a194-4e75-9f96-23ca15c9e2e6}</destination>
+			<destination>{a2bc084c-4545-4ff2-ac94-546f82c80064}</destination>
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{ab19a25c-87c3-4a82-99cd-f38d1b5dc2e4}" />
 	<object class="MixerBusFader" id="{4dcfec2e-19bd-4b86-baae-4480df1a1f39}" />
+	<object class="LoudnessMeter" id="{40ad9059-fd35-453a-aad5-6eafd09a30da}">
+		<property name="loudnessTarget">
+			<value>-16</value>
+		</property>
+	</object>
 	<object class="MixerBusFader" id="{0b0b495e-a194-4e75-9f96-23ca15c9e2e6}" />
+	<object class="LoudnessMeter" id="{a2bc084c-4545-4ff2-ac94-546f82c80064}">
+		<property name="loudnessTarget">
+			<value>-16</value>
+		</property>
+	</object>
 </objects>

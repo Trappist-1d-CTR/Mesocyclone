@@ -335,12 +335,12 @@ namespace Mesocyclone
 
             for (int i = 0; i < NetLinker.Parts.DronePartStats.Length; i++)
             {
-                NetLinker.Parts.DronePartStats[i].PartObject = transform.Find("Corrective").GetChild(NetLinker.Parts.DronePartStats[i].ID).gameObject;
+                NetLinker.Parts.DronePartStats[i].PartObject = transform.GetChild(1).GetChild(NetLinker.Parts.DronePartStats[i].ID).gameObject;
                 if (NetLinker.Parts.DronePartStats[i].IDb != 0)
                 {
-                    if (transform.Find("Corrective").childCount > NetLinker.Parts.DronePartStats[i].IDb)
+                    if (transform.GetChild(1).childCount > NetLinker.Parts.DronePartStats[i].IDb)
                     {
-                        NetLinker.Parts.DronePartStats[i].PartObjectb = transform.Find("Corrective").GetChild(NetLinker.Parts.DronePartStats[i].IDb).gameObject;
+                        NetLinker.Parts.DronePartStats[i].PartObjectb = transform.GetChild(1).GetChild(NetLinker.Parts.DronePartStats[i].IDb).gameObject;
                     }
                     else
                     {
@@ -1062,11 +1062,12 @@ namespace Mesocyclone
                             ControlSurfaceTargetAngle[2] = Mathf.Clamp(ControlSurfaceTargetAngle[2], -ControlSurfaceMaxAngles[2], ControlSurfaceMaxAngles[2]);
                         }
                         else NeutralControlsTimer[2] = Mathf.Min(0, NeutralControlsTimer[2] - Time.fixedDeltaTime);
-                    }
-                    else if (InputValues[4] && InputValues[5])
-                    {
-                        if (ControlSurfaceTargetAngle[2] != 0) ControlSurfaceTargetAngle[2] = 0;
-                        if (NeutralControlsTimer[2] != InputMargin) NeutralControlsTimer[2] = InputMargin;
+
+                        if ((ControlSurfaceTargetAngle[2] > 0 ^ InputValues[4]) && Mathf.Abs(ControlSurfaceTargetAngle[2]) < 3 && ControlSurfaceTargetAngle[2] != 0)
+                        {
+                            ControlSurfaceTargetAngle[2] = 0;
+                            NeutralControlsTimer[2] = InputMargin;
+                        }
                     }
 
                     #endregion
@@ -1221,25 +1222,25 @@ namespace Mesocyclone
         {
             //UnityEngine.Debug.Log(InverseDistanceWeighting.instance.Query);
 
-            #region Handle Orientation Input
+            #region Handle Attitude Input
 
-            Vector3 OrientationInput = InputControl.FlightControls.Orientation.ReadValue<Vector3>();
+            Vector3 AttitudeInput = InputControl.FlightControls.Orientation.ReadValue<Vector3>();
 
             if (SimulationSettings.InvertedPitch)
             {
-                InputValues[0] = OrientationInput.y < -0.3f; //Pitch Up
-                InputValues[1] = OrientationInput.y > 0.3f; //Pitch Down
+                InputValues[0] = AttitudeInput.y < -0.3f; //Pitch Up
+                InputValues[1] = AttitudeInput.y > 0.3f; //Pitch Down
             }
             else
             {
-                InputValues[0] = OrientationInput.y > 0.3f; //Pitch Up
-                InputValues[1] = OrientationInput.y < -0.3f; //Pitch Down
+                InputValues[0] = AttitudeInput.y > 0.3f; //Pitch Up
+                InputValues[1] = AttitudeInput.y < -0.3f; //Pitch Down
             }
 
-            InputValues[2] = OrientationInput.z > 0.3f; //Roll Clock
-            InputValues[3] = OrientationInput.z < -0.3f; //Roll Counter
-            InputValues[4] = OrientationInput.x > 0.3f && !ImpulseInput && !AirBrakesInput; //Yaw Right
-            InputValues[5] = OrientationInput.x < -0.3f && !ImpulseInput && !AirBrakesInput; //Yaw Left
+            InputValues[2] = AttitudeInput.z > 0.3f; //Roll Clock
+            InputValues[3] = AttitudeInput.z < -0.3f; //Roll Counter
+            InputValues[4] = AttitudeInput.x > 0.3f && !ImpulseInput && !AirBrakesInput; //Yaw Right
+            InputValues[5] = AttitudeInput.x < -0.3f && !ImpulseInput && !AirBrakesInput; //Yaw Left
             #endregion
 
             #region Physics Visualizer

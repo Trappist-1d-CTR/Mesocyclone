@@ -142,7 +142,7 @@ namespace Mesocyclone.UI
             float hmt = DroneScript.NetLinker.MainBody.DroneBodyStats[0].HoverMaxThrust;
 
             mt = DroneScript.Thrust;
-            htog = DroneScript.HoverActive;
+            htog = DroneScript.HoverInput;
             htg = htog ? DroneScript.HoverTarget / hmt : 0;
             ht = DroneScript.HoverThrust / hmt;
 
@@ -161,7 +161,7 @@ namespace Mesocyclone.UI
             AttitudeIndicator.Rotate(Vector3.forward, p);
             AttitudeIndicator.Rotate(Vector3.right, -r);
             AttitudeIndicator.Rotate(Vector3.up, y);
-            Debug.Log(p + " ; " + r + " ; " + y + "\n" + AttitudeIndicator.rotation.eulerAngles);
+            //Debug.Log(p + " ; " + r + " ; " + y + "\n" + AttitudeIndicator.rotation.eulerAngles);
 
             Airspeed.text = v < 10 ? v.ToString("0.0") : v.ToString("###0");
             Altitude.text = a < 1000 ? (10 * Mathf.Round(a / 10f)).ToString("##0") : a < 10000
