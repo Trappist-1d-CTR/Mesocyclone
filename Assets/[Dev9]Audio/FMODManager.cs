@@ -9,7 +9,7 @@ using UnityEngine.Splines;
 namespace Mesocyclone.MesoMod // yknow; FMOD, MesoFMOD, MesoMod? This isn't the modding API btw, that's BepInEx's job
 {
     /// <summary>
-    /// New and improved music manager! :D
+    /// New and improved music/sfx manager! :D
     /// </summary>
     public class FMODManager : MonoBehaviour // kickass name
     {
@@ -119,6 +119,8 @@ namespace Mesocyclone.MesoMod // yknow; FMOD, MesoFMOD, MesoMod? This isn't the 
             public static float ThreatLevel;
             public static float LookAtGlare;
 
+            private static bool SceneHasChangedDuringFrame;
+
             #region Functions
 
             public static void Run(float deltaTime = 0)
@@ -149,14 +151,16 @@ namespace Mesocyclone.MesoMod // yknow; FMOD, MesoFMOD, MesoMod? This isn't the 
                 }
             }
 
-            public static void Assessment()
+            public static void CheckScene()
             {
-                bool SceneHasChanged;
-                if (SceneHasChanged = Scene != (SceneManager.GetActiveScene().name == "MainMenu" ? "Main Menu" : "Game"))
+                if (SceneHasChangedDuringFrame = Scene != (SceneManager.GetActiveScene().name == "MainMenu" ? "Main Menu" : "Game"))
                 {
                     Scene = SceneManager.GetActiveScene().name == "MainMenu" ? "Main Menu" : "Game";
                 }
+            }
 
+            public static void Assessment()
+            {
                 if (Scene == "Game" && Player != null)
                 {
                     string prevBiome = Biome;
@@ -194,7 +198,7 @@ namespace Mesocyclone.MesoMod // yknow; FMOD, MesoFMOD, MesoMod? This isn't the 
                     }
                 }
 
-                if (SceneHasChanged)
+                if (SceneHasChangedDuringFrame)
                 {
                     PickTrack("Scene");
                 }
@@ -372,6 +376,8 @@ namespace Mesocyclone.MesoMod // yknow; FMOD, MesoFMOD, MesoMod? This isn't the 
 
         private void Update()
         {
+            Jukebox.CheckScene();
+
             #region Get References
 
             if (Player == null && Jukebox.Scene == "Game")

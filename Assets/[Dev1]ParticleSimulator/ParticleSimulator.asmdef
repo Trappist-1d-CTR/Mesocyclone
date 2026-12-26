@@ -2,7 +2,9 @@
     "name": "ParticleSimulator",
     "rootNamespace": "Mesocyclone.Deprecated",
     "references": [],
-    "includePlatforms": [],
+    "includePlatforms": [
+        "Editor"
+    ],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
     "overrideReferences": false,
